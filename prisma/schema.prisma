@@ -1,0 +1,635 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+generator kysely {
+  provider     = "prisma-kysely"
+  output       = "../src/query-builder"
+  enumFileName = "enums.ts"
+  fileName     = "types.ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                     String                 @id
+  name                   String
+  email                  String
+  city                   String?
+  country                String?
+  postalCode             String?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime?              @updatedAt
+  platform               UserPlatform           @default(HIREDNOW)
+  role                   UserRole               @default(CANDIDATE)
+  campaigns              Campaign[]             @relation("CampaignCreatedUser")
+  finetuneedModels       FinetuneModel[]        @relation("finetuneModelCreatedUser")
+  createdInvitations     Invitation[]           @relation("InvitationCreatedUser")
+  invitationResponses    InvitationResonse[]
+  sessions               Session[]
+  generatedSyntheticData SyntheticData[]        @relation("SyntheticDataCreatedUser")
+  userCompanyIntention   UserCompanyIntention[]
+  groups                 UsersOnGroups[]
+  roles                  UsersOnRoles[]
+  createdScenarios       Scenario[]             @relation("ScenarioCreatedUser")
+}
+
+model Session {
+  userId             String
+  id                 String                  @id @default(uuid())
+  createdAt          DateTime                @default(now())
+  timedOut           DateTime?
+  scenarioId         String
+  rolesOnScenariosId String?                 @db.Uuid
+  isCompleted        Boolean                 @default(false)
+  usersOnRolesId     String?
+  rolesOnScenarios   RolesOnScenarios?       @relation(fields: [rolesOnScenariosId], references: [id], onDelete: Cascade)
+  scenario           Scenario                @relation(fields: [scenarioId], references: [id])
+  user               User                    @relation(fields: [userId], references: [id])
+  sessionResponses   SessionResponse[]
+  discardedReason    SessionDiscardedReason?
+  usersOnRoles       UsersOnRoles?           @relation(fields: [usersOnRolesId], references: [id], onDelete: Cascade)
+}
+
+enum SessionDiscardedReason {
+  SERVER_ERROR
+  AGENT_ERROR
+  USER_ACTION
+  ADMIN_ACTION
+}
+
+model Scenario {
+  id                String                 @id @default(uuid())
+  name              String
+  createdAt         DateTime               @default(now())
+  roleId            String?
+  description       String                 @default("Skillfullly default card description")
+  scenarioImageKey  String                 @default("sk_default_scenario.png")
+  shortDescription  String                 @default("Skillfullly default short description")
+  actorModelName    String                 @default("gpt-4-1106-preview") @ignore
+  critiqueModelName String                 @default("gpt-4-1106-preview") @ignore
+  initialMessage    String                 @default("")
+  initiatedBy       Initiator              @default(AI)
+  tags              String[]               @default([])
+  type              ScenarioType           @default(DEFAULT)
+  endpointId        String?
+  maxDurationMins   Int                    @default(20)
+  maxAttemptCount   Int                    @default(25)
+  orderIndex        Int                    @default(99)
+  agent             Json?
+  instruction       Instruction[]
+  role              RolesOnScenarios[]
+  endpoint          ApiCatalog?            @relation(fields: [endpointId], references: [id])
+  scenarioMlConfigs ScenarioMlConfig[]     @ignore
+  sessions          Session[]
+  mlConfigs         MLConfigsOnScenarios[]
+  groups            ScenariosOnGroups[]
+  createdBy         User?                   @relation("ScenarioCreatedUser", fields: [createdById], references: [id])
+  createdById       String?
+}
+
+model MLConfig {
+  id                String                 @id @default(uuid())
+  name              String                 @default("HiredNow default ML Config")
+  actorModelName    String                 @default("gpt-4-1106-preview") /// @deprecated These columns are deprecated and should not be used for new scenarios.
+  critiqueModelName String                 @default("gpt-4-1106-preview") /// @deprecated These columns are deprecated and should not be used for new scenarios.
+  actorPrompt       String? /// @deprecated These columns are deprecated and should not be used for new scenarios.
+  critquePrompt     String? /// @deprecated These columns are deprecated and should not be used for new scenarios.
+  conditionPrompt   String? /// @deprecated These columns are deprecated and should not be used for new scenarios.
+  emotionPrompt     String? /// @deprecated These columns are deprecated and should not be used for new scenarios.
+  voiceAgent        Json                   @default("{ \"provider\": \"openai\", \"voice\": \"alloy\" }")
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  deletedAt         DateTime?
+  scenarios         MLConfigsOnScenarios[]
+}
+
+model MLConfigsOnScenarios {
+  id          String   @id @default(uuid())
+  scenarioId  String
+  mlConfigId  String
+  isActivated Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  scenario    Scenario @relation(fields: [scenarioId], references: [id])
+  mlConfig    MLConfig @relation(fields: [mlConfigId], references: [id])
+}
+
+model ScenarioMlConfig {
+  id                String   @id @default(uuid())
+  scenarioId        String
+  isActivated       Boolean  @default(false)
+  actorModelName    String   @default("gpt-4-1106-preview")
+  critiqueModelName String   @default("gpt-4-1106-preview")
+  actorPrompt       String?
+  critquePrompt     String?
+  conditionPrompt   String?
+  emotionPrompt     String?
+  voiceAgent        Json     @default("{ \"provider\": \"openai\", \"voice\": \"alloy\" }")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  scenario          Scenario @relation(fields: [scenarioId], references: [id])
+
+  @@ignore
+}
+
+model Instruction {
+  instruction           String?
+  rubrics               String?
+  createdAt             DateTime              @default(now())
+  instructionId         Int                   @id @default(autoincrement())
+  scenarioId            String
+  isActivated           Boolean               @default(false)
+  actorPrompt           String?               @ignore
+  critiquePrompt        String?               @ignore
+  isFineTune            Boolean               @default(false)
+  conditionPrompt       String?               @ignore
+  emotionPrompt         String?               @ignore
+  relatedUIComponents   ScenarioUIComponent[] @default([AGENT])
+  isBannerRequired      Boolean               @default(false)
+  bannerContent         String?
+  bannerHeading         String?
+  stepSize              Int?
+  subject               String?
+  triageActions         Json[]
+  emailLibraryEntries   EmailLibrary[]
+  leadGenLibraryEntries LeadGenLibrary?
+  scenario              Scenario              @relation(fields: [scenarioId], references: [id])
+  relatedQuestions      UploadQuestion[]
+  speechInputs          SpeechInput[]
+}
+
+model Company {
+  id                 String              @id @default(uuid())
+  createdAt          DateTime            @default(now())
+  name               String
+  groups             Group[]             @relation("GroupCompany")
+  role               Role[]
+  externalApiConfigs ExternalApiConfig[]
+}
+
+model Role {
+  roleId              String             @id @default(uuid())
+  phoenixLadderId     Int?               @unique
+  companyId           String
+  createdAt           DateTime           @default(now())
+  name                String
+  description         String?
+  cardDescription     String             @default("Skillfullly default card description")
+  roleImageKey        String             @default("background.jpg")
+  sampleEmployerlogos String[]           @default(["background.jpg"])
+  sectorId            String?
+  tags                String[]           @default(["Test 1", "Test 2"])
+  instructions        String             @default("")
+  skills              Json[]             @default([])
+  managedBy           UserRole           @default(SUPER_ADMIN)
+  platform            UserPlatform       @default(HIREDNOW)
+  campaigns           Campaign[]
+  invitations         Invitation[]
+  company             Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sector              Sector?            @relation("rolesOnSectors", fields: [sectorId], references: [id])
+  groups              RolesOnGroups[]
+  scenario            RolesOnScenarios[]
+  users               UsersOnRoles[]
+}
+
+model RolesOnScenarios {
+  roleId     String
+  scenarioId String
+  assignedAt DateTime  @default(now())
+  id         String    @unique @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  role       Role      @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+  scenario   Scenario  @relation(fields: [scenarioId], references: [id])
+  session    Session[]
+
+  @@id([roleId, scenarioId])
+}
+
+model Sector {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  role      Role[]   @relation("rolesOnSectors")
+}
+
+model UsersOnRoles {
+  id                      String     @id @default(uuid())
+  userId                  String
+  roleId                  String
+  assignedAt              DateTime   @default(now())
+  completedAt             DateTime?
+  expiredAt               DateTime?
+  expiresAt               DateTime?
+  isRoleExpirationChanged Boolean    @default(false)
+  campaignId              String
+  invitationId            String
+  campaign                Campaign   @relation("CampaignUsersOnRoles", fields: [campaignId], references: [id])
+  invitation              Invitation @relation("InvitationUsersOnRoles", fields: [invitationId], references: [id])
+  evalStatus              EvalStatus @default(INCOMPLETE)
+  role                    Role       @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+  user                    User       @relation(fields: [userId], references: [id])
+  sessions                Session[]
+  applicationNo           Int        @default(1)
+  metadata                Json?
+
+  @@unique([userId, roleId, campaignId, applicationNo], name: "userId_roleId_campaignId_applicationNo")
+}
+
+model Invitation {
+  id               String              @id @default(uuid())
+  token            String              @unique @default(dbgenerated("random_string(32)"))
+  createdAt        DateTime            @default(now())
+  createdById      String
+  isActive         Boolean             @default(true)
+  roleId           String
+  campaignId       String
+  campaign         Campaign            @relation("InvitationCampaign", fields: [campaignId], references: [id])
+  createdBy        User                @relation("InvitationCreatedUser", fields: [createdById], references: [id])
+  role             Role                @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+  responses        InvitationResonse[]
+  pendingResponses PendingResponse[]
+  users            UsersOnRoles[]      @relation("InvitationUsersOnRoles")
+}
+
+model InvitationResonse {
+  id         String                   @id @default(uuid())
+  userId     String
+  createdAt  DateTime                 @default(now())
+  inviteId   String
+  action     InvitationResponseAction
+  invitation Invitation               @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  user       User                     @relation(fields: [userId], references: [id])
+}
+
+model PendingResponse {
+  id          String     @id @default(uuid())
+  inviteToken String
+  email       String
+  createdAt   DateTime   @default(now())
+  invitation  Invitation @relation(fields: [inviteToken], references: [token], onDelete: Cascade)
+  metadata    Json?
+}
+
+model SyntheticData {
+  id             String          @id @default(uuid())
+  name           String
+  prompt         String
+  context        String
+  initCount      Int
+  createdAt      DateTime        @default(now())
+  createdById    String
+  aiRole         String
+  userRole       String
+  status         Status          @default(PENDING)
+  syntheticData  Json?
+  inferrenceData Json?
+  updatedAt      DateTime        @updatedAt
+  fineTuneModels FinetuneModel[] @relation("usedSytheticData")
+  createdBy      User            @relation("SyntheticDataCreatedUser", fields: [createdById], references: [id])
+}
+
+model FinetuneModel {
+  id              String        @id @default(uuid())
+  name            String
+  createdAt       DateTime      @default(now())
+  openAIModelID   String?
+  fineTuneId      String?       @unique
+  syntheticDataId String
+  updatedAt       DateTime      @updatedAt
+  status          Status        @default(PENDING)
+  createdById     String
+  createdBy       User          @relation("finetuneModelCreatedUser", fields: [createdById], references: [id])
+  syntheticData   SyntheticData @relation("usedSytheticData", fields: [syntheticDataId], references: [id])
+}
+
+model UploadQuestion {
+  id            String      @id @default(uuid())
+  statement     String
+  createdAt     DateTime    @default(now())
+  instructionId Int
+  instruction   Instruction @relation(fields: [instructionId], references: [instructionId])
+}
+
+model SessionResponse {
+  id          String      @id @default(uuid())
+  sessionId   String
+  contentType ContentType
+  content     Json
+  isFromAgent Boolean
+  createdAt   DateTime    @default(now())
+  metadata    Json?
+  session     Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model ApiCatalog {
+  id           String       @id @default(uuid())
+  name         String
+  createdAt    DateTime     @default(now())
+  version      String
+  endpoint     String
+  scenarioType ScenarioType
+  scenarios    Scenario[]
+}
+
+model Campaign {
+  id                   String                       @id @default(uuid())
+  createdAt            DateTime                     @default(now())
+  createdById          String
+  status               CampaignStatus
+  roleId               String
+  description          String
+  name                 String
+  displayName          String                       @default("hn_campaign_display_name")
+  groupId              String?
+  updatedAt            DateTime                     @updatedAt
+  durationHours        Int                          @default(0)
+  isEvalEnabled        Boolean                      @default(false)
+  isValidateCandidates Boolean                      @default(false)
+  isResultsPostToATS   Boolean                      @default(false)
+  maxApplications      Int                          @default(1)
+  reapplyCooldownDays  Float?
+  createdBy            User                         @relation("CampaignCreatedUser", fields: [createdById], references: [id])
+  group                Group?                       @relation("CampaignGroup", fields: [groupId], references: [id], onDelete: Cascade)
+  role                 Role                         @relation(fields: [roleId], references: [roleId])
+  invitations          Invitation[]                 @relation("InvitationCampaign")
+  users                UsersOnRoles[]               @relation("CampaignUsersOnRoles")
+  recommendationRules  CampaignRecommendationRule[] @relation("CampaignRecommendationRules")
+  evalTriggerBasis     EvalTriggerBasis             @default(ROLE_SUBMISSION)
+  isRoleSubmittable    Boolean                      @default(true)
+  evalPipelineVersion  Int                          @default(1)
+}
+
+model Group {
+  id           String               @id @default(uuid())
+  name         String
+  createdAt    DateTime             @default(now())
+  companyId    String
+  updatedAt    DateTime             @updatedAt
+  plan         GroupPlan            @default(FREE)
+  campaigns    Campaign[]           @relation("CampaignGroup")
+  company      Company              @relation("GroupCompany", fields: [companyId], references: [id])
+  pendingUsers PendingCompanyUser[]
+  roles        RolesOnGroups[]
+  users        UsersOnGroups[]
+  scenarios    ScenariosOnGroups[]
+}
+
+model UsersOnGroups {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  userId    String
+  groupId   String
+  groupRole GroupRole
+  isActive  Boolean   @default(false)
+  updatedAt DateTime  @updatedAt
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+}
+
+model PendingCompanyUser {
+  id         String    @id @default(uuid())
+  createdAt  DateTime  @default(now())
+  email      String
+  groupId    String
+  groupRole  GroupRole
+  updatedAt  DateTime  @updatedAt
+  isDeclined Boolean   @default(false)
+  group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([email, groupId])
+}
+
+model RolesOnGroups {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  roleId    String
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+
+  @@unique([roleId, groupId])
+}
+
+model ScenariosOnGroups {
+  id         String   @id @default(uuid())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  scenarioId String
+  groupId    String
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  scenario   Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@unique([scenarioId, groupId])
+}
+
+model UserCompanyIntention {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updateAt    DateTime @updatedAt
+  userId      String
+  companyName String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model EmailLibrary {
+  id            String      @id @default(uuid())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  name          String
+  body          String
+  subject       String
+  instructionId Int
+  isRemoved     Boolean     @default(false)
+  instruction   Instruction @relation(fields: [instructionId], references: [instructionId])
+}
+
+model LeadGenLibrary {
+  id                        String      @id @default(uuid())
+  createdAt                 DateTime    @default(now())
+  updatedAt                 DateTime    @updatedAt
+  name                      String
+  companyDescription        String
+  targetCustomerDescription String
+  exampleTargetCustomers    Json
+  additionalConsiderations  String
+  leadAssessmentFactors     String
+  numberOfLeadsExpected     Int
+  scoreCutoff               Float
+  introductoryText          String
+  instructionId             Int         @unique
+  instruction               Instruction @relation(fields: [instructionId], references: [instructionId])
+}
+
+model SpeechInput {
+  id            String      @id @default(uuid())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  name          String
+  statement     String
+  instructionId Int
+  instruction   Instruction @relation(fields: [instructionId], references: [instructionId])
+}
+
+model CampaignResults {
+  id                       String                 @id @default(uuid()) @db.Uuid
+  campaign_id              String
+  user_id                  String
+  email                    String
+  recommendation           String
+  demonstrated_proficiency Float
+  ai_flag                  String?
+  session_id_one           String?
+  scoreDetails             CampaignScoreDetails[]
+  created_at               DateTime               @default(now())
+  updated_at               DateTime               @default(now()) @updatedAt
+  application_no           Int                    @default(1)
+  order_index              Int                    @default(autoincrement())
+  additional_scores        Json?
+
+  @@index([order_index])
+  @@map("CampaignResults")
+}
+
+model CampaignScoreDetails {
+  id                  String          @id @default(uuid()) @db.Uuid
+  campaign_results_id String          @db.Uuid
+  email               String
+  scenario            String
+  scenario_type       String
+  session_id          String
+  score               Float
+  session_details     Json
+  feedback            Json?
+  campaignResults     CampaignResults @relation(fields: [campaign_results_id], references: [id])
+  created_at          DateTime        @default(now())
+  updated_at          DateTime        @default(now()) @updatedAt
+  order_index         Int             @default(autoincrement())
+  additional_scores        Json?
+
+  @@index([order_index])
+  @@map("CampaignScoreDetails")
+}
+
+model CampaignRecommendationRule {
+  id                  String   @id @default(uuid())
+  campaignId          String?
+  recommendationLogic Json
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  campaign Campaign? @relation("CampaignRecommendationRules", fields: [campaignId], references: [id], onDelete: Cascade)
+}
+
+model ExternalApiConfig {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  apiKey    String   @unique
+}
+
+enum Initiator {
+  AI
+  USER
+}
+
+enum ScenarioUIComponent {
+  AGENT
+  OBJECTIVE
+  NOTE
+}
+
+enum EvalStatus {
+  SUBMITTED
+  INCOMPLETE
+  READY
+  DISQUALIFIED
+  EVALUATED
+  SYNCED
+}
+
+enum InvitationResponseAction {
+  ACCEPTED
+  DECLINED
+}
+
+enum Status {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum ScenarioType {
+  DEFAULT
+  NOTES
+  UPLOADS
+  EMAIL_CONVERSATION
+  CONDITIONAL_CHAT
+  VOICE_CHAT
+  CHAT
+  EMAIL
+  EMAIL_TRIAGE
+  SPEECH_EVAL
+  LEAD_GEN
+}
+
+enum ContentType {
+  CHAT
+  EMAIL
+  VOICE
+  NOTE
+  UPLOAD
+  TRIAGE
+  SPEECH_EVAL
+  LEAD_GEN
+}
+
+enum CampaignStatus {
+  COMPLETED
+  IN_PROGRESS
+  PAUSED
+}
+
+enum GroupRole {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum EmailTriageResponseType {
+  REPLY_AS_CLIENT
+  REPLY_AS_MYSELF
+  FOLLOW_UP_WITH_CLIENT
+  IGNORE
+  REPLY_IMMEDIATELY
+  REPLY_LATER
+  DELEGATE_ESCALATE
+  ARCHIVE_IGNORE
+}
+
+enum UserPlatform {
+  HIREDNOW
+  PHOENIX
+}
+
+enum UserRole {
+  CANDIDATE
+  EMPLOYER
+  SUPER_ADMIN
+}
+
+enum GroupPlan {
+  FREE
+  PRO
+}
+
+enum EvalTriggerBasis {
+  ROLE_SUBMISSION
+  SESSION_COMPLETION
+}
