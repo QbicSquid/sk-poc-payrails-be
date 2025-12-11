@@ -4,6 +4,8 @@ import { CalculatePricingDto } from './dto/calculate-pricing.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentType } from '@prisma/client';
 import { MonthlyDueDto } from './dto/monthly-due.dto';
+import { CreateCompanyPricingDto } from './dto/create-company-pricing.dto';
+import { UpdateCompanyPricingDto } from './dto/update-company-pricing.dto';
 
 @Controller('pricing')
 export class PricingController {
@@ -56,6 +58,29 @@ export class PricingController {
       year ? Number(year) : undefined,
       month ? Number(month) : undefined,
     );
+  }
+
+  @Post('company-pricing')
+  createCompanyPricing(@Body() body: CreateCompanyPricingDto) {
+    return this.pricingService.createCompanyPricing(body);
+  }
+
+  @Get('company-pricing')
+  getCompanyPricing(@Query('companyId') companyId: string) {
+    return this.pricingService.getCompanyPricing(companyId);
+  }
+
+  @Post('company-pricing/update')
+  updateCompanyPricing(
+    @Query('companyId') companyId: string,
+    @Body() body: UpdateCompanyPricingDto,
+  ) {
+    return this.pricingService.updateCompanyPricing(companyId, body);
+  }
+
+  @Post('company-pricing/delete')
+  deleteCompanyPricing(@Query('companyId') companyId: string) {
+    return this.pricingService.deleteCompanyPricing(companyId);
   }
 }
 

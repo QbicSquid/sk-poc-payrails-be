@@ -5,6 +5,8 @@ import { CountingMode } from '@prisma/client';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentType } from '@prisma/client';
 import { MonthlyDueDto } from './dto/monthly-due.dto';
+import { CreateCompanyPricingDto } from './dto/create-company-pricing.dto';
+import { UpdateCompanyPricingDto } from './dto/update-company-pricing.dto';
 
 const DEFAULT_PLATFORM_FEE = 100;
 const DEFAULT_MONTHLY_FEE = 500;
@@ -101,6 +103,26 @@ export class PricingService {
       usedDefaults: pricing ? false : true,
       timestamp: new Date().toISOString(),
     };
+  }
+
+  // CompanyPricing CRUD
+  async createCompanyPricing(dto: CreateCompanyPricingDto) {
+    return this.prisma.companyPricing.create({ data: dto });
+  }
+
+  async getCompanyPricing(companyId: string) {
+    return this.prisma.companyPricing.findUnique({ where: { companyId } });
+  }
+
+  async updateCompanyPricing(companyId: string, dto: UpdateCompanyPricingDto) {
+    return this.prisma.companyPricing.update({
+      where: { companyId },
+      data: dto,
+    });
+  }
+
+  async deleteCompanyPricing(companyId: string) {
+    return this.prisma.companyPricing.delete({ where: { companyId } });
   }
 
   async getMonthlyDue(params: MonthlyDueDto) {
