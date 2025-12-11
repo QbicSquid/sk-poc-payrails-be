@@ -57,6 +57,23 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Pricing endpoint (PoC)
+
+- Schema is simplified to core tables: Company, User, Role, Campaign, Simulation, Attempt, CompanyPricing, Report (for report exports).
+- Configure database via `DATABASE_URL`.
+- Per-company pricing comes from `CompanyPricing` (platformFee, monthlyFee, perSimulationCost, countingMode, optional qualifiedThreshold/simulationType). Defaults: platform 100, monthly 500, per-simulation 10, counting mode AT_LEAST_ONE.
+- Endpoint: `GET /pricing/calculate?companyId=...&roleId=...&simulationType=...`
+  - countingMode is read from CompanyPricing; QUALIFIED uses qualifiedThreshold; COMPLETED_ALL requires roleId.
+- Consumption fee = perSimulationCost * countedCandidates; total = platform + monthly + consumption.
+
+## Payments tracking
+
+- Schema additions: `PaymentType` enum (PLATFORM, MONTHLY, OPERATIONAL) and `Payment` with uniqueness on `(companyId, type, year, month)` (for monthly, year/month are required).
+- Endpoints:
+  - `POST /pricing/payments` — body `{ companyId, type, amount, year?, month? }` (year/month required for MONTHLY).
+  - `GET /pricing/payments?companyId=...&year=...&month=...&type=...`
+  - `GET /pricing/payments/is-paid?companyId=...&type=...&year=...&month=...`
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

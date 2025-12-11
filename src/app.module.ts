@@ -5,8 +5,9 @@ import { ThrottlerModule, ThrottlerModuleOptions } from '@nestjs/throttler';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ReportModule } from './report/report.module';
-import { PricingModule } from './pricing/pricing.module';
+import { ReportModule } from './modules/report/report.module';
+import { PricingModule } from './modules/pricing/pricing.module';
+import { PaymentModule } from './modules/payment/payment.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { validationSchema } from './config/validation';
 
@@ -31,6 +32,7 @@ import { validationSchema } from './config/validation';
     PrismaModule,
     ReportModule,
     PricingModule,
+    PaymentModule,
   ],
   controllers: [AppController],
   providers: [

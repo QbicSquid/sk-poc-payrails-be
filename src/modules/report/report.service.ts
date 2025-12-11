@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Workbook } from 'exceljs';
-import { PrismaService } from '../prisma/prisma.service';
-import { StorageService } from '../storage/storage.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../../storage/storage.service';
 
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 const REPORT_CONTENT_TYPE =
@@ -32,7 +32,8 @@ export class ReportService {
     ];
     sheet.addRows(rows);
 
-    const buffer = await workbook.xlsx.writeBuffer();
+    const arrayBuffer = await workbook.xlsx.writeBuffer();
+    const buffer = Buffer.from(arrayBuffer);
     const key = `reports/report-${Date.now()}.xlsx`;
 
     const uploadMeta = await this.storage.uploadBuffer({
@@ -45,8 +46,8 @@ export class ReportService {
 
     const report = await this.prisma.report.create({
       data: {
-        title: `Report ${new Date().toISOString()}`,
-        data: rows as unknown as object,
+        type: 'sample',
+        payload: rows as unknown as object,
         storageKey: uploadMeta.key,
         bucket: uploadMeta.bucket,
         contentType: uploadMeta.contentType,
