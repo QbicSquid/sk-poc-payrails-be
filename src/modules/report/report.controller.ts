@@ -20,4 +20,3 @@ export class ReportController {
     return this.reportService.presignReport(id);
   }
 }
-

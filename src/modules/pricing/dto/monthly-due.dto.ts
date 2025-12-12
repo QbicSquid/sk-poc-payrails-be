@@ -28,4 +28,3 @@ export class MonthlyDueDto {
   @IsString()
   simulationType?: string;
 }
-

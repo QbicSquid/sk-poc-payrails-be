@@ -7,4 +7,3 @@ export class CreateCheckoutDto {
   @IsUrl()
   cancelUrl: string;
 }
-

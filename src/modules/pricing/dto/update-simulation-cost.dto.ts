@@ -5,4 +5,3 @@ export class UpdateSimulationCostDto {
   @IsPositive()
   costPerAttempt: number;
 }
-

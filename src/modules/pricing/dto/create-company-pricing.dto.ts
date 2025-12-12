@@ -1,4 +1,11 @@
-import { IsEnum, IsNumber, IsOptional, IsString, IsUUID, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+} from 'class-validator';
 import { CountingMode } from '@prisma/client';
 
 export class CreateCompanyPricingDto {
@@ -29,4 +36,3 @@ export class CreateCompanyPricingDto {
   @IsOptional()
   simulationType?: string;
 }
-

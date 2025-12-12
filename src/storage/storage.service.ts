@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 @Injectable()
@@ -24,7 +28,11 @@ export class StorageService {
     });
   }
 
-  async uploadBuffer(params: { key: string; buffer: Buffer; contentType: string }) {
+  async uploadBuffer(params: {
+    key: string;
+    buffer: Buffer;
+    contentType: string;
+  }) {
     const { key, buffer, contentType } = params;
     await this.client.send(
       new PutObjectCommand({
@@ -55,4 +63,3 @@ export class StorageService {
     return url;
   }
 }
-

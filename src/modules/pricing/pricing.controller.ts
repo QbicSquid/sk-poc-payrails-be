@@ -97,8 +97,10 @@ export class PricingController {
   }
 
   @Post('simulations/:id/cost')
-  updateSimulationCost(@Param('id') id: string, @Body() body: UpdateSimulationCostDto) {
+  updateSimulationCost(
+    @Param('id') id: string,
+    @Body() body: UpdateSimulationCostDto,
+  ) {
     return this.pricingService.updateSimulationCost(id, body);
   }
 }
-

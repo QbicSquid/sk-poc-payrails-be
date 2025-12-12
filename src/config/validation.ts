@@ -10,5 +10,11 @@ export const validationSchema = Joi.object({
   S3_SECRET_ACCESS_KEY: Joi.string().required(),
   S3_ENDPOINT: Joi.string().uri().optional(),
   S3_PRESIGN_TTL_SEC: Joi.number().integer().positive().default(900),
+  STRIPE_SECRET_KEY: Joi.string().required(),
+  STRIPE_PUBLISHABLE_KEY: Joi.string().required(),
+  STRIPE_WEBHOOK_SECRET: Joi.string().required(),
+  STRIPE_PRICE_ID: Joi.string().optional(),
+  FRONTEND_URL: Joi.string().uri().optional(),
+  SUCCESS_URL: Joi.string().uri().optional(),
+  CANCEL_URL: Joi.string().uri().optional(),
 });
-

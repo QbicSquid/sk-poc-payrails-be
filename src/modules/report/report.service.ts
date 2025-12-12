@@ -62,7 +62,9 @@ export class ReportService {
   }
 
   async presignReport(reportId: string) {
-    const report = await this.prisma.report.findUnique({ where: { id: reportId } });
+    const report = await this.prisma.report.findUnique({
+      where: { id: reportId },
+    });
     if (!report) {
       throw new NotFoundException('Report not found');
     }
@@ -84,4 +86,3 @@ export class ReportService {
     ];
   }
 }
-

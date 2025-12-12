@@ -9,4 +9,3 @@ import { StorageModule } from '../../storage/storage.module';
   controllers: [ReportController],
 })
 export class ReportModule {}
-

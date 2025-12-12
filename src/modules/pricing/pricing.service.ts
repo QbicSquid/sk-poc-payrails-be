@@ -19,8 +19,13 @@ export class PricingService {
   constructor(private readonly prisma: PrismaService) {}
 
   async recordPayment(dto: CreatePaymentDto) {
-    if (dto.type === PaymentType.MONTHLY && (dto.year === undefined || dto.month === undefined)) {
-      throw new BadRequestException('year and month are required for MONTHLY payments');
+    if (
+      dto.type === PaymentType.MONTHLY &&
+      (dto.year === undefined || dto.month === undefined)
+    ) {
+      throw new BadRequestException(
+        'year and month are required for MONTHLY payments',
+      );
     }
 
     const payment = await this.prisma.payment.create({
@@ -35,7 +40,12 @@ export class PricingService {
     return payment;
   }
 
-  async listPayments(companyId: string, year?: number, month?: number, type?: PaymentType) {
+  async listPayments(
+    companyId: string,
+    year?: number,
+    month?: number,
+    type?: PaymentType,
+  ) {
     return this.prisma.payment.findMany({
       where: {
         companyId,
@@ -47,17 +57,27 @@ export class PricingService {
     });
   }
 
-  async isPaid(companyId: string, type: PaymentType, year?: number, month?: number) {
-    if (type === PaymentType.MONTHLY && (year === undefined || month === undefined)) {
-      throw new BadRequestException('year and month are required for MONTHLY payments');
+  async isPaid(
+    companyId: string,
+    type: PaymentType,
+    year?: number,
+    month?: number,
+  ) {
+    if (
+      type === PaymentType.MONTHLY &&
+      (year === undefined || month === undefined)
+    ) {
+      throw new BadRequestException(
+        'year and month are required for MONTHLY payments',
+      );
     }
     const existing = await this.prisma.payment.findUnique({
       where: {
         companyId_type_year_month: {
           companyId,
           type,
-          year: type === PaymentType.MONTHLY ? year ?? 0 : 0,
-          month: type === PaymentType.MONTHLY ? month ?? 0 : 0,
+          year: type === PaymentType.MONTHLY ? (year ?? 0) : 0,
+          month: type === PaymentType.MONTHLY ? (month ?? 0) : 0,
         },
       },
     });
@@ -73,7 +93,9 @@ export class PricingService {
 
     const platformFee = Number(pricing?.platformFee ?? DEFAULT_PLATFORM_FEE);
     const monthlyFee = Number(pricing?.monthlyFee ?? DEFAULT_MONTHLY_FEE);
-    const perSimulationCost = Number(pricing?.perSimulationCost ?? DEFAULT_PER_SIMULATION_COST);
+    const perSimulationCost = Number(
+      pricing?.perSimulationCost ?? DEFAULT_PER_SIMULATION_COST,
+    );
     const countingMode = pricing?.countingMode ?? DEFAULT_COUNTING_MODE;
     const qualifiedThreshold = pricing?.qualifiedThreshold ?? 0;
     const simulationTypeFilter = pricing?.simulationType ?? simulationType;
@@ -103,7 +125,8 @@ export class PricingService {
       consumptionFee,
       consumptionCost,
       total,
-      qualifiedThreshold: countingMode === CountingMode.QUALIFIED ? qualifiedThreshold : null,
+      qualifiedThreshold:
+        countingMode === CountingMode.QUALIFIED ? qualifiedThreshold : null,
       usedDefaults: pricing ? false : true,
       timestamp: new Date().toISOString(),
     };
@@ -152,7 +175,10 @@ export class PricingService {
     });
   }
 
-  async updateSimulationCost(simulationId: string, dto: UpdateSimulationCostDto) {
+  async updateSimulationCost(
+    simulationId: string,
+    dto: UpdateSimulationCostDto,
+  ) {
     return this.prisma.simulation.update({
       where: { id: simulationId },
       data: {
@@ -162,7 +188,14 @@ export class PricingService {
   }
 
   async getMonthlyDue(params: MonthlyDueDto) {
-    const { companyId, roleId, simulationType, year, month, countingMode: overrideMode } = params;
+    const {
+      companyId,
+      roleId,
+      simulationType,
+      year,
+      month,
+      countingMode: overrideMode,
+    } = params;
 
     const start = new Date(Date.UTC(year, month - 1, 1));
     const end = new Date(Date.UTC(year, month, 1));
@@ -173,8 +206,11 @@ export class PricingService {
 
     const platformFee = Number(pricing?.platformFee ?? DEFAULT_PLATFORM_FEE);
     const monthlyFee = Number(pricing?.monthlyFee ?? DEFAULT_MONTHLY_FEE);
-    const perSimulationCost = Number(pricing?.perSimulationCost ?? DEFAULT_PER_SIMULATION_COST);
-    const countingMode = overrideMode ?? pricing?.countingMode ?? DEFAULT_COUNTING_MODE;
+    const perSimulationCost = Number(
+      pricing?.perSimulationCost ?? DEFAULT_PER_SIMULATION_COST,
+    );
+    const countingMode =
+      overrideMode ?? pricing?.countingMode ?? DEFAULT_COUNTING_MODE;
     const qualifiedThreshold = pricing?.qualifiedThreshold ?? 0;
     const simulationTypeFilter = pricing?.simulationType ?? simulationType;
 
@@ -232,7 +268,8 @@ export class PricingService {
       consumptionFee,
       consumptionCost,
       total,
-      qualifiedThreshold: countingMode === CountingMode.QUALIFIED ? qualifiedThreshold : null,
+      qualifiedThreshold:
+        countingMode === CountingMode.QUALIFIED ? qualifiedThreshold : null,
       usedDefaults: pricing ? false : true,
       timestamp: new Date().toISOString(),
     };
@@ -246,9 +283,16 @@ export class PricingService {
     simulationType?: string | null;
     dateFrom?: Date;
     dateTo?: Date;
-  }): Promise<{ count: number, totalAttempts: number }> {
-    const { companyId, roleId, countingMode, qualifiedThreshold, simulationType, dateFrom, dateTo } =
-      opts;
+  }): Promise<{ count: number; totalAttempts: number }> {
+    const {
+      companyId,
+      roleId,
+      countingMode,
+      qualifiedThreshold,
+      simulationType,
+      dateFrom,
+      dateTo,
+    } = opts;
 
     // if (countingMode === CountingMode.COMPLETED_ALL && !roleId) {
     //   throw new BadRequestException('roleId is required for COMPLETED_ALL counting mode');
@@ -324,4 +368,3 @@ export class PricingService {
     return { count, totalAttempts: attempts.length };
   }
 }
-

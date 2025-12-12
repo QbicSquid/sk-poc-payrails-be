@@ -11,13 +11,15 @@ describe('PricingService', () => {
     simulationType: null,
   };
 
-  const createService = (prismaMock: any) => new PricingService(prismaMock as any);
+  const createService = (prismaMock: any) => new PricingService(prismaMock);
 
   it('counts distinct users with at least one attempt and applies defaults', async () => {
     const prisma = {
       companyPricing: { findUnique: jest.fn().mockResolvedValue(null) },
       attempt: {
-        findMany: jest.fn().mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]),
       },
     };
     const service = createService(prisma);
@@ -54,7 +56,10 @@ describe('PricingService', () => {
       },
     };
     const service = createService(prisma);
-    const result = await service.calculatePricing({ companyId: 'c1', roleId: 'r1' });
+    const result = await service.calculatePricing({
+      companyId: 'c1',
+      roleId: 'r1',
+    });
 
     expect(result.countedCandidates).toBe(1);
     expect(result.total).toBe(1 + 2 + 3 * 1);
@@ -73,10 +78,9 @@ describe('PricingService', () => {
         }),
       },
       attempt: {
-        findMany: jest.fn().mockResolvedValue([
-          { userId: 'u1' },
-          { userId: 'u2' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]),
       },
     };
     const service = createService(prisma);
@@ -85,4 +89,3 @@ describe('PricingService', () => {
     expect(result.total).toBe(10); // 5 * 2
   });
 });
-

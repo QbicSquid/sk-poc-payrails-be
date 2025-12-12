@@ -12,4 +12,3 @@ export class CalculatePricingDto {
   @IsString()
   simulationType?: string;
 }
-

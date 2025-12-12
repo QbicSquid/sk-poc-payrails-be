@@ -74,6 +74,13 @@ $ npm run test:cov
   - `GET /pricing/payments?companyId=...&year=...&month=...&type=...`
   - `GET /pricing/payments/is-paid?companyId=...&type=...&year=...&month=...`
 
+## Stripe Payment Element (payments module)
+
+- Env (see `env.example`): `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, optional `STRIPE_PRICE_ID` (legacy checkout), `FRONTEND_URL`, `SUCCESS_URL`, `CANCEL_URL`.
+- Payment Intent endpoint: `POST /payment/intent` with `{ companyId, amount, currency?, description?, receiptEmail?, type?, year?, month? }` returns `{ clientSecret, paymentIntentId }`. Metadata adds company/type/year/month for webhook.
+- Webhook: `POST /payment/webhook` (raw body enabled). Stripe events `payment_intent.succeeded` upsert a `Payment` record using metadata (companyId required). Run locally with `stripe listen --forward-to http://localhost:3000/payment/webhook`.
+- Frontend `/pay` uses Stripe Payment Element with the publishable key (`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`) and the backend `/payment/intent`.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

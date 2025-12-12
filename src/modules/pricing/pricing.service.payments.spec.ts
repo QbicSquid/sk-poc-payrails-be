@@ -74,7 +74,12 @@ describe('PricingService payments', () => {
     const res = await service.listPayments('c1', 2025, 1, PaymentType.MONTHLY);
     expect(res).toEqual([{ id: 'p1' }]);
     expect(prisma.payment.findMany).toHaveBeenCalledWith({
-      where: { companyId: 'c1', year: 2025, month: 1, type: PaymentType.MONTHLY },
+      where: {
+        companyId: 'c1',
+        year: 2025,
+        month: 1,
+        type: PaymentType.MONTHLY,
+      },
       orderBy: [{ year: 'desc' }, { month: 'desc' }, { createdAt: 'desc' }],
     });
   });
@@ -108,7 +113,10 @@ describe('PricingService payments', () => {
     const service = new PricingService(prisma as any);
     prisma.payment.findUnique.mockResolvedValueOnce(null); // platform
     prisma.payment.findUnique.mockResolvedValueOnce(null); // monthly
-    prisma.attempt.findMany.mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]);
+    prisma.attempt.findMany.mockResolvedValue([
+      { userId: 'u1' },
+      { userId: 'u2' },
+    ]);
 
     const res = await service.getMonthlyDue({
       companyId: 'c1',
@@ -140,4 +148,3 @@ describe('PricingService payments', () => {
     expect(res.total).toBe(10);
   });
 });
-
