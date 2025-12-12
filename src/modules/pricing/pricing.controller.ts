@@ -66,8 +66,14 @@ export class PricingController {
   }
 
   @Get('company-pricing')
-  getCompanyPricing(@Query('companyId') companyId: string) {
-    return this.pricingService.getCompanyPricing(companyId);
+  getCompanyPricing(
+    @Query('companyId') companyId?: string,
+    @Query('all') all?: string,
+  ) {
+    if (all === 'true') {
+      return this.pricingService.listCompanyPricing();
+    }
+    return this.pricingService.getCompanyPricing(companyId ?? '');
   }
 
   @Post('company-pricing/update')

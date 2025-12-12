@@ -6,6 +6,11 @@ import * as bodyParser from 'body-parser';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.enableCors({
+    origin: true,
+    credentials: true,
+  });
+
   // Stripe webhooks need raw body
   app.use('/payment/webhook', bodyParser.raw({ type: 'application/json' }));
 

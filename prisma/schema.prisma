@@ -17,6 +17,7 @@ model Company {
   campaigns Campaign[]
   pricing   CompanyPricing?
   payments  Payment[]
+  simulationPricing CompanySimulationPricing[]
 }
 
 model User {
@@ -93,6 +94,18 @@ model CompanyPricing {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
   company            Company       @relation(fields: [companyId], references: [id])
+}
+
+model CompanySimulationPricing {
+  id             String   @id @default(uuid())
+  companyId      String
+  simulationType String
+  fee            Decimal  @db.Decimal(10, 2)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  company        Company  @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, simulationType])
 }
 
 model Report {

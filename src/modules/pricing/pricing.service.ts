@@ -111,7 +111,16 @@ export class PricingService {
   }
 
   async getCompanyPricing(companyId: string) {
+    if (!companyId) {
+      throw new BadRequestException('companyId is required');
+    }
     return this.prisma.companyPricing.findUnique({ where: { companyId } });
+  }
+
+  async listCompanyPricing() {
+    return this.prisma.companyPricing.findMany({
+      select: { companyId: true },
+    });
   }
 
   async updateCompanyPricing(companyId: string, dto: UpdateCompanyPricingDto) {
