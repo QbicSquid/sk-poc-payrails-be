@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePaymentIntentDto } from './dto/create-payment-intent.dto';
 import { PaymentType, Prisma } from '@prisma/client';
+import { CreatePaymentRecordDto } from './dto/create-payment-record.dto';
 
 @Injectable()
 export class PaymentService {
@@ -39,7 +40,7 @@ export class PaymentService {
       receipt_email: dto.receiptEmail,
       metadata: {
         companyId: dto.companyId,
-        type: (dto.type ?? PaymentType.OPERATIONAL).toString(),
+        type: PaymentType.MONTHLY.toString(),
         year: dto.year ? dto.year.toString() : '',
         month: dto.month ? dto.month.toString() : '',
       },
@@ -74,6 +75,35 @@ export class PaymentService {
     return { id: session.id, url: session.url };
   }
 
+  async createPaymentRecord(dto: CreatePaymentRecordDto) {
+    const type = dto.type ?? PaymentType.MONTHLY;
+    const amountDecimal = new Prisma.Decimal(dto.amount.toFixed(2));
+
+    return this.prisma.payment.upsert({
+      where: {
+        companyId_type_year_month: {
+          companyId: dto.companyId,
+          type,
+          year: dto.year,
+          month: dto.month,
+        },
+      },
+      update: {
+        amount: amountDecimal,
+        paidAt: new Date(),
+        paymentIntentId: dto.paymentIntentId,
+      },
+      create: {
+        companyId: dto.companyId,
+        type,
+        year: dto.year,
+        month: dto.month,
+        amount: amountDecimal,
+        paymentIntentId: dto.paymentIntentId,
+      },
+    });
+  }
+
   verifyWebhook(payload: Buffer, signature?: string) {
     const webhookSecret = this.config.get<string>('STRIPE_WEBHOOK_SECRET');
     if (!webhookSecret) {
@@ -98,8 +128,7 @@ export class PaymentService {
         return { skipped: true, reason: 'missing companyId metadata' };
       }
 
-      const typeFromMeta =
-        (meta.type as PaymentType | undefined) ?? PaymentType.OPERATIONAL;
+      const typeFromMeta = PaymentType.MONTHLY;
       const yearMeta = meta.year ? Number(meta.year) : null;
       const monthMeta = meta.month ? Number(meta.month) : null;
 
@@ -128,6 +157,7 @@ export class PaymentService {
         update: {
           amount: amountDecimal,
           paidAt: new Date(),
+          paymentIntentId: intent.id,
         },
         create: {
           companyId,
@@ -135,6 +165,7 @@ export class PaymentService {
           year,
           month,
           amount: amountDecimal,
+          paymentIntentId: intent.id,
         },
       });
 

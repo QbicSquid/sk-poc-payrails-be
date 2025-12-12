@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // url      = "postgres://postgres:postgres@localhost:5432/postgres"
 }
 
 model Company {
@@ -134,6 +134,7 @@ model Payment {
   type       PaymentType
   year       Int?
   month      Int?
+  paymentIntentId String? @unique
   amount     Decimal     @db.Decimal(10, 2)
   paidAt     DateTime    @default(now())
   createdAt  DateTime    @default(now())

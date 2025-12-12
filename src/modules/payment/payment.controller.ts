@@ -11,6 +11,7 @@ import {
 import { PaymentService } from './payment.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { CreatePaymentIntentDto } from './dto/create-payment-intent.dto';
+import { CreatePaymentRecordDto } from './dto/create-payment-record.dto';
 
 @Controller('payment')
 export class PaymentController {
@@ -19,6 +20,11 @@ export class PaymentController {
   @Post('intent')
   createPaymentIntent(@Body() body: CreatePaymentIntentDto) {
     return this.paymentService.createPaymentIntent(body);
+  }
+
+  @Post('record')
+  createPaymentRecord(@Body() body: CreatePaymentRecordDto) {
+    return this.paymentService.createPaymentRecord(body);
   }
 
   @Post('checkout')
