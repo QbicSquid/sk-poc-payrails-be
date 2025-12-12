@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // url      = "postgres://postgres:postgres@localhost:5432/postgres"
+  url      = env("DATABASE_URL")
 }
 
 model Company {
@@ -57,6 +57,7 @@ model Simulation {
   id        String   @id @default(uuid())
   name      String
   type      String
+  costPerAttempt Decimal @db.Decimal(10, 2)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   roleId    String

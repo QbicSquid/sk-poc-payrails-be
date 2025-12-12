@@ -7,6 +7,7 @@ import { PaymentType } from '@prisma/client';
 import { MonthlyDueDto } from './dto/monthly-due.dto';
 import { CreateCompanyPricingDto } from './dto/create-company-pricing.dto';
 import { UpdateCompanyPricingDto } from './dto/update-company-pricing.dto';
+import { UpdateSimulationCostDto } from './dto/update-simulation-cost.dto';
 
 const DEFAULT_PLATFORM_FEE = 100;
 const DEFAULT_MONTHLY_FEE = 500;
@@ -77,7 +78,7 @@ export class PricingService {
     const qualifiedThreshold = pricing?.qualifiedThreshold ?? 0;
     const simulationTypeFilter = pricing?.simulationType ?? simulationType;
 
-    const countedCandidates = await this.countCandidates({
+    const candidateCounts = await this.countCandidates({
       companyId,
       roleId,
       countingMode,
@@ -85,7 +86,8 @@ export class PricingService {
       simulationType: simulationTypeFilter,
     });
 
-    const consumptionFee = perSimulationCost * countedCandidates;
+    const consumptionFee = perSimulationCost * candidateCounts.count;
+    const consumptionCost = perSimulationCost * candidateCounts.totalAttempts;
     const total = platformFee + monthlyFee + consumptionFee;
 
     return {
@@ -96,8 +98,10 @@ export class PricingService {
       monthlyFee,
       perSimulationCost,
       simulationType: simulationTypeFilter ?? null,
-      countedCandidates,
+      countedCandidates: candidateCounts.count,
+      countedCandidatesBreakdown: candidateCounts,
       consumptionFee,
+      consumptionCost,
       total,
       qualifiedThreshold: countingMode === CountingMode.QUALIFIED ? qualifiedThreshold : null,
       usedDefaults: pricing ? false : true,
@@ -134,8 +138,31 @@ export class PricingService {
     return this.prisma.companyPricing.delete({ where: { companyId } });
   }
 
+  async listSimulations() {
+    return this.prisma.simulation.findMany({
+      include: {
+        role: {
+          select: {
+            id: true,
+            companyId: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateSimulationCost(simulationId: string, dto: UpdateSimulationCostDto) {
+    return this.prisma.simulation.update({
+      where: { id: simulationId },
+      data: {
+        costPerAttempt: dto.costPerAttempt,
+      },
+    });
+  }
+
   async getMonthlyDue(params: MonthlyDueDto) {
-    const { companyId, roleId, simulationType, year, month } = params;
+    const { companyId, roleId, simulationType, year, month, countingMode: overrideMode } = params;
 
     const start = new Date(Date.UTC(year, month - 1, 1));
     const end = new Date(Date.UTC(year, month, 1));
@@ -147,11 +174,11 @@ export class PricingService {
     const platformFee = Number(pricing?.platformFee ?? DEFAULT_PLATFORM_FEE);
     const monthlyFee = Number(pricing?.monthlyFee ?? DEFAULT_MONTHLY_FEE);
     const perSimulationCost = Number(pricing?.perSimulationCost ?? DEFAULT_PER_SIMULATION_COST);
-    const countingMode = pricing?.countingMode ?? DEFAULT_COUNTING_MODE;
+    const countingMode = overrideMode ?? pricing?.countingMode ?? DEFAULT_COUNTING_MODE;
     const qualifiedThreshold = pricing?.qualifiedThreshold ?? 0;
     const simulationTypeFilter = pricing?.simulationType ?? simulationType;
 
-    const countedCandidates = await this.countCandidates({
+    const candidateCounts = await this.countCandidates({
       companyId,
       roleId,
       countingMode,
@@ -186,7 +213,8 @@ export class PricingService {
 
     const platformFeeDue = platformPaid ? 0 : platformFee;
     const monthlyFeeDue = monthlyPaid ? 0 : monthlyFee;
-    const consumptionFee = perSimulationCost * countedCandidates;
+    const consumptionFee = perSimulationCost * candidateCounts.count;
+    const consumptionCost = perSimulationCost * candidateCounts.totalAttempts;
     const total = platformFeeDue + monthlyFeeDue + consumptionFee;
 
     return {
@@ -199,8 +227,10 @@ export class PricingService {
       monthlyFeeDue,
       perSimulationCost,
       simulationType: simulationTypeFilter ?? null,
-      countedCandidates,
+      countedCandidates: candidateCounts.count,
+      countedCandidatesBreakdown: candidateCounts,
       consumptionFee,
+      consumptionCost,
       total,
       qualifiedThreshold: countingMode === CountingMode.QUALIFIED ? qualifiedThreshold : null,
       usedDefaults: pricing ? false : true,
@@ -216,13 +246,13 @@ export class PricingService {
     simulationType?: string | null;
     dateFrom?: Date;
     dateTo?: Date;
-  }): Promise<number> {
+  }): Promise<{ count: number, totalAttempts: number }> {
     const { companyId, roleId, countingMode, qualifiedThreshold, simulationType, dateFrom, dateTo } =
       opts;
 
-    if (countingMode === CountingMode.COMPLETED_ALL && !roleId) {
-      throw new BadRequestException('roleId is required for COMPLETED_ALL counting mode');
-    }
+    // if (countingMode === CountingMode.COMPLETED_ALL && !roleId) {
+    //   throw new BadRequestException('roleId is required for COMPLETED_ALL counting mode');
+    // }
 
     const simulationWhere = {
       role: {
@@ -243,7 +273,7 @@ export class PricingService {
         select: { userId: true },
         distinct: ['userId'],
       });
-      return attempts.length;
+      return { count: attempts.length, totalAttempts: attempts.length };
     }
 
     if (countingMode === CountingMode.QUALIFIED) {
@@ -258,7 +288,7 @@ export class PricingService {
         select: { userId: true },
         distinct: ['userId'],
       });
-      return attempts.length;
+      return { count: attempts.length, totalAttempts: attempts.length };
     }
 
     // COMPLETED_ALL
@@ -267,7 +297,7 @@ export class PricingService {
       select: { id: true },
     });
     const simIds = simulations.map((s) => s.id);
-    if (simIds.length === 0) return 0;
+    if (simIds.length === 0) return { count: 0, totalAttempts: 0 };
 
     const attempts = await this.prisma.attempt.findMany({
       where: {
@@ -291,7 +321,7 @@ export class PricingService {
     for (const set of perUser.values()) {
       if (set.size === simIds.length) count += 1;
     }
-    return count;
+    return { count, totalAttempts: attempts.length };
   }
 }
 

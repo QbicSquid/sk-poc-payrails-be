@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { CountingMode } from '@prisma/client';
 
 export class MonthlyDueDto {
   @IsString()
@@ -18,6 +19,10 @@ export class MonthlyDueDto {
   @IsOptional()
   @IsString()
   roleId?: string;
+
+  @IsOptional()
+  @IsEnum(CountingMode)
+  countingMode?: CountingMode;
 
   @IsOptional()
   @IsString()

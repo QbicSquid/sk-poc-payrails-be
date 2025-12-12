@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, Param } from '@nestjs/common';
 import { PricingService } from './pricing.service';
 import { CalculatePricingDto } from './dto/calculate-pricing.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -6,6 +6,7 @@ import { PaymentType } from '@prisma/client';
 import { MonthlyDueDto } from './dto/monthly-due.dto';
 import { CreateCompanyPricingDto } from './dto/create-company-pricing.dto';
 import { UpdateCompanyPricingDto } from './dto/update-company-pricing.dto';
+import { UpdateSimulationCostDto } from './dto/update-simulation-cost.dto';
 
 @Controller('pricing')
 export class PricingController {
@@ -22,6 +23,7 @@ export class PricingController {
       ...query,
       year: Number(query.year),
       month: Number(query.month),
+      countingMode: query.countingMode,
     });
   }
 
@@ -87,6 +89,16 @@ export class PricingController {
   @Post('company-pricing/delete')
   deleteCompanyPricing(@Query('companyId') companyId: string) {
     return this.pricingService.deleteCompanyPricing(companyId);
+  }
+
+  @Get('simulations')
+  listSimulations() {
+    return this.pricingService.listSimulations();
+  }
+
+  @Post('simulations/:id/cost')
+  updateSimulationCost(@Param('id') id: string, @Body() body: UpdateSimulationCostDto) {
+    return this.pricingService.updateSimulationCost(id, body);
   }
 }
 
